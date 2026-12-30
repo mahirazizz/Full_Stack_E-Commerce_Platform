@@ -3,7 +3,10 @@ import { Product } from "../../models/product.models.js";
 
 const isAuthorizedUser = (req, targetUserId) => {
   if (!req.user) return false;
-  return req.user.id.toString() === targetUserId.toString() || req.user.role === "admin";
+  return (
+    req.user.id.toString() === targetUserId.toString() ||
+    req.user.role === "admin"
+  );
 };
 
 const addToCart = async (req, res) => {
@@ -280,8 +283,7 @@ const deleteCartItems = async (req, res) => {
     }
 
     cart.items = cart.items.filter(
-      (item) =>
-        item.productId && item.productId._id?.toString() !== productId,
+      (item) => item.productId && item.productId._id?.toString() !== productId,
     );
 
     await cart.save();

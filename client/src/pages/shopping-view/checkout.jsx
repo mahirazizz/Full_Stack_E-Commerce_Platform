@@ -164,11 +164,24 @@ function ShoppingCheckout() {
     })),
     addressInfo: {
       addressId: currentSelectedAddress?._id,
-      address: currentSelectedAddress?.address,
-      city: currentSelectedAddress?.city,
-      pincode: currentSelectedAddress?.pincode,
-      phone: currentSelectedAddress?.phone,
-      notes: currentSelectedAddress?.notes,
+      name: currentSelectedAddress?.name || "",
+      address:
+        currentSelectedAddress?.address ||
+        [
+          currentSelectedAddress?.addressLine1,
+          currentSelectedAddress?.addressLine2,
+        ]
+          .filter(Boolean)
+          .join(", "),
+      addressLine1: currentSelectedAddress?.addressLine1 || "",
+      addressLine2: currentSelectedAddress?.addressLine2 || "",
+      city: currentSelectedAddress?.city || "",
+      state: currentSelectedAddress?.state || "",
+      pincode: currentSelectedAddress?.pincode || "",
+      country: currentSelectedAddress?.country || "",
+      countryCode: currentSelectedAddress?.countryCode || "",
+      phone: currentSelectedAddress?.phone || "",
+      notes: currentSelectedAddress?.notes || "",
     },
     orderStatus: "pending",
     paymentMethod,

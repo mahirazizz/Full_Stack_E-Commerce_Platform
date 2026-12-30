@@ -29,7 +29,8 @@ const addAddress = async (req, res) => {
     if (!isAuthorizedUser(req, targetUserId)) {
       return res.status(403).json({
         success: false,
-        message: "Forbidden: You are not authorized to add address for this user.",
+        message:
+          "Forbidden: You are not authorized to add address for this user.",
       });
     }
 

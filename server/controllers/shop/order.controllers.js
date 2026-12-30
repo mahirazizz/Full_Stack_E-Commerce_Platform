@@ -57,7 +57,9 @@ const calculateOrderCostBreakdown = async ({ items, couponCode }) => {
     const product = await Product.findById(item.productId);
 
     if (!product) {
-      throw new Error(`Product '${item.title || item.productId}' no longer exists.`);
+      throw new Error(
+        `Product '${item.title || item.productId}' no longer exists.`,
+      );
     }
 
     if (product.totalStock < quantity) {
@@ -88,7 +90,10 @@ const calculateOrderCostBreakdown = async ({ items, couponCode }) => {
 
   if (couponCode && typeof couponCode === "string") {
     const normalizedCode = couponCode.trim().toUpperCase();
-    const coupon = await Coupon.findOne({ code: normalizedCode, isActive: true });
+    const coupon = await Coupon.findOne({
+      code: normalizedCode,
+      isActive: true,
+    });
     if (coupon && subtotal >= coupon.minOrderAmount) {
       if (!coupon.expiresAt || new Date() <= new Date(coupon.expiresAt)) {
         if (coupon.usageLimit <= 0 || coupon.usedCount < coupon.usageLimit) {
@@ -130,6 +135,23 @@ const calculateOrderCostBreakdown = async ({ items, couponCode }) => {
     shippingAmount,
     taxAmount,
     totalAmount,
+  };
+};
+
+const normalizeAddressInfo = (addressInfo) => {
+  if (!addressInfo || typeof addressInfo !== "object") return null;
+
+  const streetAddress = (
+    addressInfo.address ||
+    [addressInfo.addressLine1, addressInfo.addressLine2]
+      .filter((part) => typeof part === "string" && part.trim())
+      .join(", ")
+  ).trim();
+
+  return {
+    ...addressInfo,
+    address: streetAddress,
+    city: typeof addressInfo.city === "string" ? addressInfo.city.trim() : "",
   };
 };
 
@@ -206,7 +228,7 @@ const createOrder = async (req, res) => {
       })),
     });
 
-    const normalizedAddressInfo = addressInfo || null;
+    const normalizedAddressInfo = normalizeAddressInfo(addressInfo);
 
     const newlyCreatedOrder = new Order({
       userId: targetUserId,
@@ -302,7 +324,13 @@ const createCodOrder = async (req, res) => {
       });
     }
 
-    if (!addressInfo || !addressInfo.address || !addressInfo.city) {
+    const normalizedAddressInfo = normalizeAddressInfo(addressInfo);
+
+    if (
+      !normalizedAddressInfo ||
+      !normalizedAddressInfo.address ||
+      !normalizedAddressInfo.city
+    ) {
       return res.status(400).json({
         success: false,
         message: "Delivery address is required for Cash on Delivery.",
@@ -336,18 +364,15 @@ const createCodOrder = async (req, res) => {
 
     // Increment coupon usage count
     if (appliedCode) {
-      await Coupon.updateOne(
-        { code: appliedCode },
-        { $inc: { usedCount: 1 } },
-      );
+      await Coupon.updateOne({ code: appliedCode }, { $inc: { usedCount: 1 } });
     }
 
     const newlyCreatedOrder = new Order({
       userId: targetUserId,
       cartId,
       cartItems: verifiedCartItems,
-      addressInfo,
-      address: addressInfo,
+      addressInfo: normalizedAddressInfo,
+      address: normalizedAddressInfo,
       orderStatus: "confirmed",
       paymentMethod: "cod",
       paymentStatus: "pending", // Cash to be collected at doorstep
@@ -521,7 +546,10 @@ const cancelOrder = async (req, res) => {
       });
     }
 
-    if (order.orderStatus === "delivered" || order.orderStatus === "inShipping") {
+    if (
+      order.orderStatus === "delivered" ||
+      order.orderStatus === "inShipping"
+    ) {
       return res.status(400).json({
         success: false,
         message: "Shipped or delivered orders cannot be cancelled directly.",
